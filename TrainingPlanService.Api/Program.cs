@@ -1,12 +1,14 @@
+using TrainingPlanService.Api.Contracts;
+using TrainingPlanService.Api.Domain;
+using TrainingPlanService.Api.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddSingleton<ITrainingPlanRepository, InMemoryTrainingPlanRepository>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -14,28 +16,32 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+var plans = app.MapGroup("/api/trainingplans");
 
-app.MapGet("/weatherforecast", () =>
+plans.MapPost("/", (CreateTrainingPlanRequest request, ITrainingPlanRepository repo) =>
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    try
+    {
+        var exercises = (request.Exercises ?? [])
+            .Select(e => new Exercise(e.Name, e.Sets, e.Reps));
+        var plan = new TrainingPlan(request.Name, exercises);
+
+        repo.Add(plan);
+        return Results.Created($"/api/trainingplans/{plan.Id}", plan.ToResponse());
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
+plans.MapGet("/", (ITrainingPlanRepository repo) =>
+    Results.Ok(repo.GetAll().Select(p => p.ToResponse())));
+
+plans.MapGet("/{id:guid}", (Guid id, ITrainingPlanRepository repo) =>
+{
+    var plan = repo.GetById(id);
+    return plan is null ? Results.NotFound() : Results.Ok(plan.ToResponse());
+});
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

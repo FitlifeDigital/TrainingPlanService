@@ -1,6 +1,22 @@
-@TrainingPlanService.Api_HostAddress = http://localhost:5065
+@host = http://localhost:5065
 
-GET {{TrainingPlanService.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Opret en plan
+POST {{host}}/api/trainingplans
+Content-Type: application/json
 
-###
+{
+  "name": "Styrke begynder",
+  "exercises": [
+    { "name": "Squat", "sets": 3, "reps": 10 },
+    { "name": "Bænkpres", "sets": 3, "reps": 8 }
+  ]
+}
+
+### Hent alle planer
+GET {{host}}/api/trainingplans
+
+### Ugyldig plan (skal give 400)
+POST {{host}}/api/trainingplans
+Content-Type: application/json
+
+{ "name": "", "exercises": [] }
