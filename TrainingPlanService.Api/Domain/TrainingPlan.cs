@@ -3,19 +3,38 @@ namespace TrainingPlanService.Api.Domain;
 public class TrainingPlan
 {
     public Guid Id { get; } = Guid.NewGuid();
+    public Guid MemberId { get; }
     public string Name { get; }
     public IReadOnlyList<Exercise> Exercises { get; }
+    public PlanStatus Status { get; private set; } = PlanStatus.Active;
 
-    public TrainingPlan(string name, IEnumerable<Exercise> exercises)
+    public TrainingPlan(Guid memberId, string name, IEnumerable<Exercise> exercises)
     {
+        if (memberId == Guid.Empty)
+            throw new ArgumentException("En træningsplan skal høre til et medlem.", nameof(memberId));
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Navn må ikke være tomt.", nameof(name));
 
         var list = exercises.ToList();
         if (list.Count == 0)
             throw new ArgumentException("En træningsplan skal have mindst én øvelse.", nameof(exercises));
-        
+
+        MemberId = memberId;
         Name = name;
         Exercises = list;
+    }
+
+    public void Pause()
+    {
+        if (Status != PlanStatus.Active)
+            throw new InvalidOperationException("Kun en aktiv plan kan sættes på pause.");
+        Status = PlanStatus.Paused;
+    }
+
+    public void Resume()
+    {
+        if (Status != PlanStatus.Paused)
+            throw new InvalidOperationException("Kun en plan på pause kan genoptages.");
+        Status = PlanStatus.Active;
     }
 }

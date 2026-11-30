@@ -4,15 +4,20 @@ namespace TrainingPlanService.Tests;
 
 public class TrainingPlanTests
 {
-    [Fact]
-    public void Constructor_ValidInput_CreatesPlan()
-    {
-        var exercises = new[] { new Exercise("Squat", 3, 10) };
+    private static readonly Guid MemberId = Guid.NewGuid();
 
-        var plan = new TrainingPlan("Styrke", exercises);
+    private static TrainingPlan CreatePlan() =>
+        new(MemberId, "Styrke", [new Exercise("Squat", 3, 10)]);
+
+    [Fact]
+    public void Constructor_ValidInput_CreatesActivePlan()
+    {
+        var plan = CreatePlan();
 
         Assert.Equal("Styrke", plan.Name);
+        Assert.Equal(MemberId, plan.MemberId);
         Assert.Single(plan.Exercises);
+        Assert.Equal(PlanStatus.Active, plan.Status);
     }
 
     [Theory]
@@ -20,15 +25,21 @@ public class TrainingPlanTests
     [InlineData("   ")]
     public void Constructor_EmptyName_Throws(string name)
     {
-        var exercises = new[] { new Exercise("Squat", 3, 10) };
-
-        Assert.Throws<ArgumentException>(() => new TrainingPlan(name, exercises));
+        Assert.Throws<ArgumentException>(() =>
+            new TrainingPlan(MemberId, name, [new Exercise("Squat", 3, 10)]));
     }
 
     [Fact]
     public void Constructor_NoExercises_Throws()
     {
-        Assert.Throws<ArgumentException>(() => new TrainingPlan("Styrke", []));
+        Assert.Throws<ArgumentException>(() => new TrainingPlan(MemberId, "Styrke", []));
+    }
+
+    [Fact]
+    public void Constructor_EmptyMemberId_Throws()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new TrainingPlan(Guid.Empty, "Styrke", [new Exercise("Squat", 3, 10)]));
     }
 
     [Theory]
@@ -37,5 +48,43 @@ public class TrainingPlanTests
     public void Exercise_NonPositiveSetsOrReps_Throws(int sets, int reps)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new Exercise("Squat", sets, reps));
+    }
+
+    [Fact]
+    public void Pause_ActivePlan_BecomesPaused()
+    {
+        var plan = CreatePlan();
+
+        plan.Pause();
+
+        Assert.Equal(PlanStatus.Paused, plan.Status);
+    }
+
+    [Fact]
+    public void Pause_AlreadyPaused_Throws()
+    {
+        var plan = CreatePlan();
+        plan.Pause();
+
+        Assert.Throws<InvalidOperationException>(() => plan.Pause());
+    }
+
+    [Fact]
+    public void Resume_PausedPlan_BecomesActive()
+    {
+        var plan = CreatePlan();
+        plan.Pause();
+
+        plan.Resume();
+
+        Assert.Equal(PlanStatus.Active, plan.Status);
+    }
+
+    [Fact]
+    public void Resume_ActivePlan_Throws()
+    {
+        var plan = CreatePlan();
+
+        Assert.Throws<InvalidOperationException>(() => plan.Resume());
     }
 }
