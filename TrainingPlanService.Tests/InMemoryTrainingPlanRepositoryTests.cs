@@ -36,4 +36,20 @@ public class InMemoryTrainingPlanRepositoryTests
 
         Assert.Equal(2, repo.GetAll().Count);
     }
+    
+    [Fact]
+    public void GetByTrainerId_ReturnsOnlyPlansForThatTrainer()
+    {
+        var repo = new InMemoryTrainingPlanRepository();
+        var trainerId = Guid.NewGuid();
+        var mine = CreatePlan("Min");
+        mine.AssignTrainer(trainerId);
+        repo.Add(mine);
+        repo.Add(CreatePlan("Andens"));
+
+        var result = repo.GetByTrainerId(trainerId);
+
+        Assert.Single(result);
+        Assert.Same(mine, result[0]);
+    }
 }

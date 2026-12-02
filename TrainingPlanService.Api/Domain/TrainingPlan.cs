@@ -4,6 +4,7 @@ public class TrainingPlan
 {
     public Guid Id { get; } = Guid.NewGuid();
     public Guid MemberId { get; }
+    public Guid? TrainerId { get; private set; }
     public string Name { get; }
     public IReadOnlyList<Exercise> Exercises { get; }
     public PlanStatus Status { get; private set; } = PlanStatus.Active;
@@ -22,6 +23,13 @@ public class TrainingPlan
         MemberId = memberId;
         Name = name;
         Exercises = list;
+    }
+
+    public void AssignTrainer(Guid trainerId)
+    {
+        if (trainerId == Guid.Empty)
+            throw new ArgumentException("Træner-id må ikke være tomt.", nameof(trainerId));
+        TrainerId = trainerId;
     }
 
     public void Pause()
