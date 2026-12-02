@@ -6,7 +6,7 @@ namespace TrainingPlanService.Tests;
 public class InMemoryTrainingPlanRepositoryTests
 {
     private static TrainingPlan CreatePlan(string name = "Styrke") =>
-        new(name, [new Exercise("Squat", 3, 10)]);
+        new(Guid.NewGuid(), name, [new Exercise("Squat", 3, 10)]);
 
     [Fact]
     public void Add_ThenGetById_ReturnsPlan()

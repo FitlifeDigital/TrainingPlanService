@@ -24,7 +24,7 @@ plans.MapPost("/", (CreateTrainingPlanRequest request, ITrainingPlanRepository r
     {
         var exercises = (request.Exercises ?? [])
             .Select(e => new Exercise(e.Name, e.Sets, e.Reps));
-        var plan = new TrainingPlan(request.Name, exercises);
+        var plan = new TrainingPlan(request.MemberId, request.Name, exercises);
 
         repo.Add(plan);
         return Results.Created($"/api/trainingplans/{plan.Id}", plan.ToResponse());
@@ -42,6 +42,38 @@ plans.MapGet("/{id:guid}", (Guid id, ITrainingPlanRepository repo) =>
 {
     var plan = repo.GetById(id);
     return plan is null ? Results.NotFound() : Results.Ok(plan.ToResponse());
+});
+
+plans.MapPost("/{id:guid}/pause", (Guid id, ITrainingPlanRepository repo) =>
+{
+    var plan = repo.GetById(id);
+    if (plan is null) return Results.NotFound();
+
+    try
+    {
+        plan.Pause();
+        return Results.Ok(plan.ToResponse());
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { error = ex.Message });
+    }
+});
+
+plans.MapPost("/{id:guid}/resume", (Guid id, ITrainingPlanRepository repo) =>
+{
+    var plan = repo.GetById(id);
+    if (plan is null) return Results.NotFound();
+
+    try
+    {
+        plan.Resume();
+        return Results.Ok(plan.ToResponse());
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { error = ex.Message });
+    }
 });
 
 app.Run();
