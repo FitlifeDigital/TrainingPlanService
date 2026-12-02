@@ -87,4 +87,29 @@ public class TrainingPlanTests
 
         Assert.Throws<InvalidOperationException>(() => plan.Resume());
     }
+    
+    [Fact]
+    public void NewPlan_HasNoTrainer()
+    {
+        Assert.Null(CreatePlan().TrainerId);
+    }
+
+    [Fact]
+    public void AssignTrainer_ValidId_SetsTrainer()
+    {
+        var plan = CreatePlan();
+        var trainerId = Guid.NewGuid();
+
+        plan.AssignTrainer(trainerId);
+
+        Assert.Equal(trainerId, plan.TrainerId);
+    }
+
+    [Fact]
+    public void AssignTrainer_EmptyId_Throws()
+    {
+        var plan = CreatePlan();
+
+        Assert.Throws<ArgumentException>(() => plan.AssignTrainer(Guid.Empty));
+    }
 }

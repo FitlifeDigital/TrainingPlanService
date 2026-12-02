@@ -11,6 +11,9 @@ public class InMemoryTrainingPlanRepository : ITrainingPlanRepository
 
     public IReadOnlyList<TrainingPlan> GetAll() => _plans.Values.ToList();
 
+    public IReadOnlyList<TrainingPlan> GetByTrainerId(Guid trainerId) =>
+        _plans.Values.Where(p => p.TrainerId == trainerId).ToList();
+
     public TrainingPlan? GetById(Guid id) =>
         _plans.TryGetValue(id, out var plan) ? plan : null;
 }
