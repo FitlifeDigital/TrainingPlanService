@@ -9,45 +9,45 @@ public class InMemoryTrainingPlanRepositoryTests
         new(Guid.NewGuid(), name, [new Exercise("Squat", 3, 10)]);
 
     [Fact]
-    public void Add_ThenGetById_ReturnsPlan()
+    public async Task Add_ThenGetById_ReturnsPlan()
     {
         var repo = new InMemoryTrainingPlanRepository();
         var plan = CreatePlan();
 
-        repo.Add(plan);
+        await repo.AddAsync(plan);
 
-        Assert.Same(plan, repo.GetById(plan.Id));
+        Assert.Same(plan, await repo.GetByIdAsync(plan.Id));
     }
 
     [Fact]
-    public void GetById_UnknownId_ReturnsNull()
+    public async Task GetById_UnknownId_ReturnsNull()
     {
         var repo = new InMemoryTrainingPlanRepository();
 
-        Assert.Null(repo.GetById(Guid.NewGuid()));
+        Assert.Null(await repo.GetByIdAsync(Guid.NewGuid()));
     }
 
     [Fact]
-    public void GetAll_ReturnsAllAddedPlans()
+    public async Task GetAll_ReturnsAllAddedPlans()
     {
         var repo = new InMemoryTrainingPlanRepository();
-        repo.Add(CreatePlan("A"));
-        repo.Add(CreatePlan("B"));
+        await repo.AddAsync(CreatePlan("A"));
+        await repo.AddAsync(CreatePlan("B"));
 
-        Assert.Equal(2, repo.GetAll().Count);
+        Assert.Equal(2, (await repo.GetAllAsync()).Count);
     }
-    
+
     [Fact]
-    public void GetByTrainerId_ReturnsOnlyPlansForThatTrainer()
+    public async Task GetByTrainerId_ReturnsOnlyPlansForThatTrainer()
     {
         var repo = new InMemoryTrainingPlanRepository();
         var trainerId = Guid.NewGuid();
         var mine = CreatePlan("Min");
         mine.AssignTrainer(trainerId);
-        repo.Add(mine);
-        repo.Add(CreatePlan("Andens"));
+        await repo.AddAsync(mine);
+        await repo.AddAsync(CreatePlan("Andens"));
 
-        var result = repo.GetByTrainerId(trainerId);
+        var result = await repo.GetByTrainerIdAsync(trainerId);
 
         Assert.Single(result);
         Assert.Same(mine, result[0]);

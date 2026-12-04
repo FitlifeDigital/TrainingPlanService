@@ -18,7 +18,7 @@ app.UseHttpsRedirection();
 
 var plans = app.MapGroup("/api/trainingplans");
 
-plans.MapPost("/", (CreateTrainingPlanRequest request, ITrainingPlanRepository repo) =>
+plans.MapPost("/", async (CreateTrainingPlanRequest request, ITrainingPlanRepository repo) =>
 {
     try
     {
@@ -26,7 +26,7 @@ plans.MapPost("/", (CreateTrainingPlanRequest request, ITrainingPlanRepository r
             .Select(e => new Exercise(e.Name, e.Sets, e.Reps));
         var plan = new TrainingPlan(request.MemberId, request.Name, exercises);
 
-        repo.Add(plan);
+        await repo.AddAsync(plan);
         return Results.Created($"/api/trainingplans/{plan.Id}", plan.ToResponse());
     }
     catch (ArgumentException ex)
@@ -35,26 +35,29 @@ plans.MapPost("/", (CreateTrainingPlanRequest request, ITrainingPlanRepository r
     }
 });
 
-plans.MapGet("/", (Guid? trainerId, ITrainingPlanRepository repo) =>
+plans.MapGet("/", async (Guid? trainerId, ITrainingPlanRepository repo) =>
 {
-    var result = trainerId is null ? repo.GetAll() : repo.GetByTrainerId(trainerId.Value);
+    var result = trainerId is null
+        ? await repo.GetAllAsync()
+        : await repo.GetByTrainerIdAsync(trainerId.Value);
     return Results.Ok(result.Select(p => p.ToResponse()));
 });
 
-plans.MapGet("/{id:guid}", (Guid id, ITrainingPlanRepository repo) =>
+plans.MapGet("/{id:guid}", async (Guid id, ITrainingPlanRepository repo) =>
 {
-    var plan = repo.GetById(id);
+    var plan = await repo.GetByIdAsync(id);
     return plan is null ? Results.NotFound() : Results.Ok(plan.ToResponse());
 });
 
-plans.MapPut("/{id:guid}/trainer", (Guid id, AssignTrainerRequest request, ITrainingPlanRepository repo) =>
+plans.MapPut("/{id:guid}/trainer", async (Guid id, AssignTrainerRequest request, ITrainingPlanRepository repo) =>
 {
-    var plan = repo.GetById(id);
+    var plan = await repo.GetByIdAsync(id);
     if (plan is null) return Results.NotFound();
 
     try
     {
         plan.AssignTrainer(request.TrainerId);
+        await repo.SaveAsync(plan);
         return Results.Ok(plan.ToResponse());
     }
     catch (ArgumentException ex)
@@ -63,14 +66,15 @@ plans.MapPut("/{id:guid}/trainer", (Guid id, AssignTrainerRequest request, ITrai
     }
 });
 
-plans.MapPost("/{id:guid}/pause", (Guid id, ITrainingPlanRepository repo) =>
+plans.MapPost("/{id:guid}/pause", async (Guid id, ITrainingPlanRepository repo) =>
 {
-    var plan = repo.GetById(id);
+    var plan = await repo.GetByIdAsync(id);
     if (plan is null) return Results.NotFound();
 
     try
     {
         plan.Pause();
+        await repo.SaveAsync(plan);
         return Results.Ok(plan.ToResponse());
     }
     catch (InvalidOperationException ex)
@@ -79,14 +83,15 @@ plans.MapPost("/{id:guid}/pause", (Guid id, ITrainingPlanRepository repo) =>
     }
 });
 
-plans.MapPost("/{id:guid}/resume", (Guid id, ITrainingPlanRepository repo) =>
+plans.MapPost("/{id:guid}/resume", async (Guid id, ITrainingPlanRepository repo) =>
 {
-    var plan = repo.GetById(id);
+    var plan = await repo.GetByIdAsync(id);
     if (plan is null) return Results.NotFound();
 
     try
     {
         plan.Resume();
+        await repo.SaveAsync(plan);
         return Results.Ok(plan.ToResponse());
     }
     catch (InvalidOperationException ex)
