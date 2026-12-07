@@ -9,6 +9,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddScoped<ITrainingPlanRepository, EfTrainingPlanRepository>();
 builder.Services.AddDbContext<TrainingPlanDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("TrainingPlanDb")));
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database");
 
 var app = builder.Build();
 
@@ -108,5 +110,7 @@ plans.MapPost("/{id:guid}/resume", async (Guid id, ITrainingPlanRepository repo)
         return Results.Conflict(new { error = ex.Message });
     }
 });
+
+app.MapHealthChecks("/health");
 
 app.Run();

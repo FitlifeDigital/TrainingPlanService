@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 using TrainingPlanService.Api.Domain;
@@ -93,5 +94,29 @@ public class EfTrainingPlanRepositoryTests : IAsyncLifetime
 
         Assert.Single(result);
         Assert.Equal("Min", result[0].Name);
+    }
+    [Fact]
+    public async Task DatabaseHealthCheck_returns_healthy_when_database_is_running()
+    {
+        await using var ctx = CreateContext();
+        var check = new DatabaseHealthCheck(ctx);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext());
+
+        Assert.Equal(HealthStatus.Healthy, result.Status);
+    }
+
+    [Fact]
+    public async Task DatabaseHealthCheck_returns_unhealthy_when_database_is_unreachable()
+    {
+        var options = new DbContextOptionsBuilder<TrainingPlanDbContext>()
+            .UseNpgsql("Host=localhost;Port=1;Database=trainingplans;Username=postgres;Password=dev;Timeout=1")
+            .Options;
+        await using var ctx = new TrainingPlanDbContext(options);
+        var check = new DatabaseHealthCheck(ctx);
+
+        var result = await check.CheckHealthAsync(new HealthCheckContext());
+
+        Assert.Equal(HealthStatus.Unhealthy, result.Status);
     }
 }
