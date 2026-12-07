@@ -1,0 +1,32 @@
+services:
+  trainingplan-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: trainingplans
+    ports:
+      - "5434:5432"
+    volumes:
+      - trainingplan-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d trainingplans"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  trainingplan-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5065:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__TrainingPlanDb: "Host=trainingplan-db;Port=5432;Database=trainingplans;Username=postgres;Password=dev"
+    depends_on:
+      trainingplan-db:
+        condition: service_healthy
+
+volumes:
+  trainingplan-db-data:
