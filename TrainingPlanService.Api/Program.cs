@@ -6,11 +6,17 @@ using TrainingPlanService.Api.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
-builder.Services.AddSingleton<ITrainingPlanRepository, InMemoryTrainingPlanRepository>();
+builder.Services.AddScoped<ITrainingPlanRepository, EfTrainingPlanRepository>();
 builder.Services.AddDbContext<TrainingPlanDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("TrainingPlanDb")));
 
 var app = builder.Build();
+
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<TrainingPlanDbContext>().Database.Migrate();
+}
 
 if (app.Environment.IsDevelopment())
 {
