@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using TrainingPlanService.Api.Contracts;
 using TrainingPlanService.Api.Domain;
 using TrainingPlanService.Api.Infrastructure;
@@ -6,6 +7,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<ITrainingPlanRepository, InMemoryTrainingPlanRepository>();
+builder.Services.AddDbContext<TrainingPlanDbContext>(o =>
+    o.UseNpgsql(builder.Configuration.GetConnectionString("TrainingPlanDb")));
 
 var app = builder.Build();
 
