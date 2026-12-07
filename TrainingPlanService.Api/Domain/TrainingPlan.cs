@@ -2,12 +2,16 @@ namespace TrainingPlanService.Api.Domain;
 
 public class TrainingPlan
 {
+    private readonly List<Exercise> _exercises = [];
+
     public Guid Id { get; } = Guid.NewGuid();
     public Guid MemberId { get; }
     public Guid? TrainerId { get; private set; }
     public string Name { get; }
-    public IReadOnlyList<Exercise> Exercises { get; }
+    public IReadOnlyList<Exercise> Exercises => _exercises;
     public PlanStatus Status { get; private set; } = PlanStatus.Active;
+
+    private TrainingPlan() { Name = string.Empty; }
 
     public TrainingPlan(Guid memberId, string name, IEnumerable<Exercise> exercises)
     {
@@ -22,7 +26,7 @@ public class TrainingPlan
 
         MemberId = memberId;
         Name = name;
-        Exercises = list;
+        _exercises.AddRange(list);
     }
 
     public void AssignTrainer(Guid trainerId)

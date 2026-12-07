@@ -7,13 +7,22 @@ public class InMemoryTrainingPlanRepository : ITrainingPlanRepository
 {
     private readonly ConcurrentDictionary<Guid, TrainingPlan> _plans = new();
 
-    public void Add(TrainingPlan plan) => _plans[plan.Id] = plan;
+    public Task AddAsync(TrainingPlan plan)
+    {
+        _plans[plan.Id] = plan;
+        return Task.CompletedTask;
+    }
 
-    public IReadOnlyList<TrainingPlan> GetAll() => _plans.Values.ToList();
+    public Task<IReadOnlyList<TrainingPlan>> GetAllAsync() =>
+        Task.FromResult<IReadOnlyList<TrainingPlan>>(_plans.Values.ToList());
 
-    public IReadOnlyList<TrainingPlan> GetByTrainerId(Guid trainerId) =>
-        _plans.Values.Where(p => p.TrainerId == trainerId).ToList();
+    public Task<IReadOnlyList<TrainingPlan>> GetByTrainerIdAsync(Guid trainerId) =>
+        Task.FromResult<IReadOnlyList<TrainingPlan>>(
+            _plans.Values.Where(p => p.TrainerId == trainerId).ToList());
 
-    public TrainingPlan? GetById(Guid id) =>
-        _plans.TryGetValue(id, out var plan) ? plan : null;
+    public Task<TrainingPlan?> GetByIdAsync(Guid id) =>
+        Task.FromResult(_plans.TryGetValue(id, out var plan) ? plan : null);
+
+    // In-memory: objektet er allerede opdateret. EF-versionen gemmer her.
+    public Task SaveAsync(TrainingPlan plan) => Task.CompletedTask;
 }

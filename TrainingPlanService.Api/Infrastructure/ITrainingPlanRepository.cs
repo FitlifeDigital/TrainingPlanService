@@ -4,8 +4,9 @@ namespace TrainingPlanService.Api.Infrastructure;
 
 public interface ITrainingPlanRepository
 {
-    void Add(TrainingPlan plan);
-    IReadOnlyList<TrainingPlan> GetAll();
-    IReadOnlyList<TrainingPlan> GetByTrainerId(Guid trainerId);
-    TrainingPlan? GetById(Guid id);
+    Task AddAsync(TrainingPlan plan);
+    Task<IReadOnlyList<TrainingPlan>> GetAllAsync();
+    Task<IReadOnlyList<TrainingPlan>> GetByTrainerIdAsync(Guid trainerId);
+    Task<TrainingPlan?> GetByIdAsync(Guid id);
+    Task SaveAsync(TrainingPlan plan);
 }
