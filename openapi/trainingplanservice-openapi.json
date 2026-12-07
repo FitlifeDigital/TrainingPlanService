@@ -1,0 +1,299 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "TrainingPlanService.Api | v1",
+    "description": "Servicekontrakt for bounded context Træningsplan i FitLife Digital.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5065/"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Health check inkl. forbindelse til PostgreSQL",
+        "responses": {
+          "200": {
+            "description": "Healthy",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string", "example": "Healthy" }
+              }
+            }
+          },
+          "503": {
+            "description": "Unhealthy"
+          }
+        }
+      }
+    },
+    "/api/trainingplans": {
+      "get": {
+        "tags": ["TrainingPlans"],
+        "summary": "Hent alle træningsplaner (eller filtrer på trainerId)",
+        "parameters": [
+          {
+            "name": "trainerId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/TrainingPlanResponse" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["TrainingPlans"],
+        "summary": "Opret ny træningsplan for et medlem",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateTrainingPlanRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrainingPlanResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldigt input (tomt memberId, navn eller ugyldige øvelser)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trainingplans/{id}": {
+      "get": {
+        "tags": ["TrainingPlans"],
+        "summary": "Hent specifik træningsplan ud fra ID",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrainingPlanResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Træningsplan ikke fundet"
+          }
+        }
+      }
+    },
+    "/api/trainingplans/{id}/trainer": {
+      "put": {
+        "tags": ["TrainingPlans"],
+        "summary": "Tildel en personlig træner til træningsplanen",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AssignTrainerRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrainingPlanResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldigt trainerId",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Træningsplan ikke fundet"
+          }
+        }
+      }
+    },
+    "/api/trainingplans/{id}/pause": {
+      "post": {
+        "tags": ["TrainingPlans"],
+        "summary": "Sæt en aktiv træningsplan på pause",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrainingPlanResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Træningsplan ikke fundet"
+          },
+          "409": {
+            "description": "Planen er allerede på pause",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trainingplans/{id}/resume": {
+      "post": {
+        "tags": ["TrainingPlans"],
+        "summary": "Genoptag en træningsplan på pause",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrainingPlanResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Træningsplan ikke fundet"
+          },
+          "409": {
+            "description": "Planen er ikke på pause",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ExerciseRequest": {
+        "required": ["name", "sets", "reps"],
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "sets": { "type": "integer", "format": "int32", "minimum": 1 },
+          "reps": { "type": "integer", "format": "int32", "minimum": 1 }
+        }
+      },
+      "CreateTrainingPlanRequest": {
+        "required": ["memberId", "name", "exercises"],
+        "type": "object",
+        "properties": {
+          "memberId": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "exercises": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/ExerciseRequest" }
+          }
+        }
+      },
+      "AssignTrainerRequest": {
+        "required": ["trainerId"],
+        "type": "object",
+        "properties": {
+          "trainerId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "ExerciseResponse": {
+        "required": ["name", "sets", "reps"],
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "sets": { "type": "integer", "format": "int32" },
+          "reps": { "type": "integer", "format": "int32" }
+        }
+      },
+      "TrainingPlanResponse": {
+        "required": ["id", "memberId", "name", "status", "exercises"],
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "memberId": { "type": "string", "format": "uuid" },
+          "trainerId": { "type": "string", "format": "uuid", "nullable": true },
+          "name": { "type": "string" },
+          "status": { "type": "string", "enum": ["Active", "Paused"] },
+          "exercises": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ExerciseResponse" }
+          }
+        }
+      },
+      "ErrorResponse": {
+        "required": ["error"],
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" }
+        }
+      }
+    }
+  },
+  "tags": [
+    { "name": "Health" },
+    { "name": "TrainingPlans" }
+  ]
+}
