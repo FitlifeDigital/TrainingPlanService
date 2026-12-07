@@ -20,9 +20,12 @@ public class InMemoryTrainingPlanRepository : ITrainingPlanRepository
         Task.FromResult<IReadOnlyList<TrainingPlan>>(
             _plans.Values.Where(p => p.TrainerId == trainerId).ToList());
 
+    public Task<IReadOnlyList<TrainingPlan>> GetByMemberIdAsync(Guid memberId) =>
+        Task.FromResult<IReadOnlyList<TrainingPlan>>(
+            _plans.Values.Where(p => p.MemberId == memberId).ToList());
+
     public Task<TrainingPlan?> GetByIdAsync(Guid id) =>
         Task.FromResult(_plans.TryGetValue(id, out var plan) ? plan : null);
 
-    // In-memory: objektet er allerede opdateret. EF-versionen gemmer her.
     public Task SaveAsync(TrainingPlan plan) => Task.CompletedTask;
 }

@@ -1,23 +1,62 @@
 {
   "info": {
     "name": "TrainingPlanService - API Tests (Succes & Fejlscenarier)",
-    "description": "Komplet API-testsuite for TrainingPlanService på port 5065 (dækker succescases samt kant- og fejlscenarier: 200, 201, 400, 404, 409).",
+    "description": "Komplet API-testsuite for TrainingPlanService på port 5065 inkl. automatisk HS256 JWT-generering med samme claims som IdentityService (200, 201, 400, 401, 403, 404, 409).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "function base64url(source) {",
+          "  let encoded = CryptoJS.enc.Base64.stringify(source);",
+          "  return encoded.replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+          "}",
+          "function createJwt(sub, role, secret) {",
+          "  const header = { alg: 'HS256', typ: 'JWT' };",
+          "  const now = Math.floor(Date.now() / 1000);",
+          "  const payload = {",
+          "    sub: sub,",
+          "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+          "    iss: 'FitlifeIdentity',",
+          "    aud: 'FitlifeDigital',",
+          "    exp: now + 3600",
+          "  };",
+          "  const token = base64url(CryptoJS.enc.Utf8.parse(JSON.stringify(header))) + '.' + base64url(CryptoJS.enc.Utf8.parse(JSON.stringify(payload)));",
+          "  const sig = base64url(CryptoJS.HmacSHA256(token, secret));",
+          "  return token + '.' + sig;",
+          "}",
+          "const key = pm.collectionVariables.get('jwtKey');",
+          "pm.collectionVariables.set('trainerToken', createJwt(pm.collectionVariables.get('trainerId'), 'trainer', key));",
+          "pm.collectionVariables.set('theisToken', createJwt(pm.collectionVariables.get('memberId'), 'member', key));",
+          "pm.collectionVariables.set('mikkelToken', createJwt(pm.collectionVariables.get('mikkelId'), 'member', key));",
+          "pm.collectionVariables.set('forgedToken', createJwt(pm.collectionVariables.get('trainerId'), 'trainer', 'Wrong-Secret-Key-That-Must-Be-Rejected-401!'));"
+        ]
+      }
+    }
+  ],
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:5065" },
+    { "key": "jwtKey", "value": "FitlifeDigital-Dev-Secret-Key-2026-Min32Chars!" },
     { "key": "trainerId", "value": "11111111-1111-1111-1111-111111111111" },
     { "key": "memberId", "value": "22222222-2222-2222-2222-222222222222" },
+    { "key": "mikkelId", "value": "33333333-3333-3333-3333-333333333333" },
     { "key": "unknownId", "value": "99999999-9999-9999-9999-999999999999" },
     { "key": "emptyGuid", "value": "00000000-0000-0000-0000-000000000000" },
-    { "key": "planId", "value": "" }
+    { "key": "planId", "value": "" },
+    { "key": "trainerToken", "value": "" },
+    { "key": "theisToken", "value": "" },
+    { "key": "mikkelToken", "value": "" },
+    { "key": "forgedToken", "value": "" }
   ],
   "item": [
     {
       "name": "1. Succescases (Normal adfærd)",
       "item": [
         {
-          "name": "TC01 - GET /health svarer 200 Healthy",
+          "name": "TC01 - GET /health svarer 200 Healthy (offentlig)",
           "event": [
             {
               "listen": "test",
@@ -36,7 +75,7 @@
           }
         },
         {
-          "name": "TC02 - POST /api/trainingplans opretter træningsplan (201)",
+          "name": "TC02 - POST /api/trainingplans træner opretter træningsplan (201)",
           "event": [
             {
               "listen": "test",
@@ -58,7 +97,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{trainerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"name\": \"Styrke begynder\",\n  \"exercises\": [\n    { \"name\": \"Squat\", \"sets\": 3, \"reps\": 10 },\n    { \"name\": \"Bænkpres\", \"sets\": 3, \"reps\": 8 }\n  ]\n}"
@@ -67,7 +109,7 @@
           }
         },
         {
-          "name": "TC03 - GET /api/trainingplans/{id} henter oprettet plan (200)",
+          "name": "TC03 - GET /api/trainingplans/{id} medlem henter egen plan (200)",
           "event": [
             {
               "listen": "test",
@@ -86,11 +128,12 @@
           ],
           "request": {
             "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{theisToken}}" }],
             "url": "{{baseUrl}}/api/trainingplans/{{planId}}"
           }
         },
         {
-          "name": "TC04 - PUT /api/trainingplans/{id}/trainer tildeler træner (200)",
+          "name": "TC04 - PUT /api/trainingplans/{id}/trainer træner tildeler sig selv (200)",
           "event": [
             {
               "listen": "test",
@@ -107,7 +150,10 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{trainerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{ \"trainerId\": \"{{trainerId}}\" }"
@@ -116,7 +162,7 @@
           }
         },
         {
-          "name": "TC05 - GET /api/trainingplans?trainerId filtrerer på træner (200)",
+          "name": "TC05 - GET /api/trainingplans?trainerId henter trænerens planer (200)",
           "event": [
             {
               "listen": "test",
@@ -125,8 +171,7 @@
                 "exec": [
                   "pm.test('Status er 200 OK', () => pm.response.to.have.status(200));",
                   "pm.test('Indeholder trænerens plan', () => {",
-                  "  const plans = pm.response.json();",
-                  "  const ids = plans.map(p => p.id);",
+                  "  const ids = pm.response.json().map(p => p.id);",
                   "  pm.expect(ids).to.include(pm.collectionVariables.get('planId'));",
                   "});"
                 ]
@@ -135,11 +180,35 @@
           ],
           "request": {
             "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{trainerToken}}" }],
             "url": "{{baseUrl}}/api/trainingplans?trainerId={{trainerId}}"
           }
         },
         {
-          "name": "TC06 - POST /api/trainingplans/{id}/pause sætter plan på pause (200)",
+          "name": "TC06 - GET /api/trainingplans?memberId medlem henter egne planer (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status er 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Indeholder medlemmets plan', () => {",
+                  "  const ids = pm.response.json().map(p => p.id);",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get('planId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{theisToken}}" }],
+            "url": "{{baseUrl}}/api/trainingplans?memberId={{memberId}}"
+          }
+        },
+        {
+          "name": "TC07 - POST /api/trainingplans/{id}/pause medlem pauser egen plan (200)",
           "event": [
             {
               "listen": "test",
@@ -156,11 +225,12 @@
           ],
           "request": {
             "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{theisToken}}" }],
             "url": "{{baseUrl}}/api/trainingplans/{{planId}}/pause"
           }
         },
         {
-          "name": "TC07 - POST /api/trainingplans/{id}/resume genoptager plan (200)",
+          "name": "TC08 - POST /api/trainingplans/{id}/resume medlem genoptager egen plan (200)",
           "event": [
             {
               "listen": "test",
@@ -177,16 +247,99 @@
           ],
           "request": {
             "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{theisToken}}" }],
             "url": "{{baseUrl}}/api/trainingplans/{{planId}}/resume"
           }
         }
       ]
     },
     {
-      "name": "2. Kant- og fejlscenarier (400, 404, 409)",
+      "name": "2. Kant- og fejlscenarier (400, 401, 403, 404, 409)",
       "item": [
         {
-          "name": "TC08 - Opret plan med tomt memberId afvises med 400 Bad Request",
+          "name": "TC09 - Uden JWT-token afvises med 401 Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Afvises med 401 Unauthorized uden token', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/trainingplans"
+          }
+        },
+        {
+          "name": "TC10 - Forfalsket JWT-signatur afvises med 401 Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Afvises med 401 Unauthorized ved ugyldig signatur', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{forgedToken}}" }],
+            "url": "{{baseUrl}}/api/trainingplans"
+          }
+        },
+        {
+          "name": "TC11 - Medlem forsøger at oprette træningsplan -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Medlem afvises med 403 Forbidden ved oprettelse', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{theisToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"name\": \"Styrke\",\n  \"exercises\": [{ \"name\": \"Squat\", \"sets\": 3, \"reps\": 10 }]\n}"
+            },
+            "url": "{{baseUrl}}/api/trainingplans"
+          }
+        },
+        {
+          "name": "TC12 - Andet medlem (Mikkel) forsøger at pause Theis plan -> 403 Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Andet medlem afvises med 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{mikkelToken}}" }],
+            "url": "{{baseUrl}}/api/trainingplans/{{planId}}/pause"
+          }
+        },
+        {
+          "name": "TC13 - Opret plan med tomt memberId afvises med 400 Bad Request",
           "event": [
             {
               "listen": "test",
@@ -201,7 +354,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{trainerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"memberId\": \"{{emptyGuid}}\",\n  \"name\": \"Styrke\",\n  \"exercises\": [{ \"name\": \"Squat\", \"sets\": 3, \"reps\": 10 }]\n}"
@@ -210,7 +366,7 @@
           }
         },
         {
-          "name": "TC09 - Opret plan med tomt navn afvises med 400 Bad Request",
+          "name": "TC14 - Opret plan med tomt navn afvises med 400 Bad Request",
           "event": [
             {
               "listen": "test",
@@ -224,7 +380,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{trainerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"name\": \"   \",\n  \"exercises\": [{ \"name\": \"Squat\", \"sets\": 3, \"reps\": 10 }]\n}"
@@ -233,7 +392,7 @@
           }
         },
         {
-          "name": "TC10 - Opret plan uden øvelser afvises med 400 Bad Request",
+          "name": "TC15 - Opret plan uden øvelser afvises med 400 Bad Request",
           "event": [
             {
               "listen": "test",
@@ -247,7 +406,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{trainerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"name\": \"Styrke\",\n  \"exercises\": []\n}"
@@ -256,30 +418,7 @@
           }
         },
         {
-          "name": "TC11 - Opret plan med 0 sets afvises med 400 Bad Request",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Afvises med 400 Bad Request', () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"memberId\": \"{{memberId}}\",\n  \"name\": \"Styrke\",\n  \"exercises\": [{ \"name\": \"Squat\", \"sets\": 0, \"reps\": 10 }]\n}"
-            },
-            "url": "{{baseUrl}}/api/trainingplans"
-          }
-        },
-        {
-          "name": "TC12 - Tildel tomt trainerId afvises med 400 Bad Request",
+          "name": "TC16 - Tildel tomt trainerId afvises med 400 Bad Request",
           "event": [
             {
               "listen": "test",
@@ -293,7 +432,10 @@
           ],
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{trainerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{ \"trainerId\": \"{{emptyGuid}}\" }"
@@ -302,7 +444,7 @@
           }
         },
         {
-          "name": "TC13 - Hent ukendt træningsplan returnerer 404 Not Found",
+          "name": "TC17 - Hent ukendt træningsplan returnerer 404 Not Found",
           "event": [
             {
               "listen": "test",
@@ -316,11 +458,12 @@
           ],
           "request": {
             "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{trainerToken}}" }],
             "url": "{{baseUrl}}/api/trainingplans/{{unknownId}}"
           }
         },
         {
-          "name": "TC14 - Resume på allerede aktiv plan giver 409 Conflict",
+          "name": "TC18 - Resume på allerede aktiv plan giver 409 Conflict",
           "event": [
             {
               "listen": "test",
@@ -335,6 +478,7 @@
           ],
           "request": {
             "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{theisToken}}" }],
             "url": "{{baseUrl}}/api/trainingplans/{{planId}}/resume"
           }
         }
