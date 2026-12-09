@@ -1,0 +1,50 @@
+@host = http://localhost:5065
+@trainerId = 7c9e6679-7425-40de-944b-e07fc1f90ae7
+
+### Opret en plan (gemmer id'et til de næste kald)
+POST {{host}}/api/trainingplans
+Content-Type: application/json
+
+{
+  "memberId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "name": "Styrke begynder",
+  "exercises": [
+    { "name": "Squat", "sets": 3, "reps": 10 },
+    { "name": "Bænkpres", "sets": 3, "reps": 8 }
+  ]
+}
+
+> {% client.global.set("planId", response.body.id); %}
+
+### Hent alle planer
+GET {{host}}/api/trainingplans
+
+### Sæt planen på pause ("syg denne uge")
+POST {{host}}/api/trainingplans/{{planId}}/pause
+
+### Genoptag planen
+POST {{host}}/api/trainingplans/{{planId}}/resume
+
+### Pause to gange (skal give 409 Conflict)
+POST {{host}}/api/trainingplans/{{planId}}/pause
+
+### Ugyldig plan uden medlem (skal give 400)
+POST {{host}}/api/trainingplans
+Content-Type: application/json
+
+{ "memberId": "00000000-0000-0000-0000-000000000000", "name": "Test", "exercises": [] }
+
+### Tildel træner til planen
+PUT {{host}}/api/trainingplans/{{planId}}/trainer
+Content-Type: application/json
+
+{ "trainerId": "{{trainerId}}" }
+
+### Hent planer for en træner
+GET {{host}}/api/trainingplans?trainerId={{trainerId}}
+
+### Tom træner (skal give 400)
+PUT {{host}}/api/trainingplans/{{planId}}/trainer
+Content-Type: application/json
+
+{ "trainerId": "00000000-0000-0000-0000-000000000000" }
